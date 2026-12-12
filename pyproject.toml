@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "olint"
-version = "1.1"
+version = "1.0"
 description = "Static code security analyzer — scans source off disk for dangerous patterns, secrets and high-entropy strings across many languages, with CWE mapping, severity scoring and TXT/JSON/CSV reports"
 readme = "README.md"
 requires-python = ">=3.8"

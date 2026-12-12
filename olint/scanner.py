@@ -138,7 +138,7 @@ def scan_file(
                 cwe=_cwe_for(pat),
             ))
 
-    # v1.1: secret / high-entropy detection
+    # Secret / high-entropy detection
     findings.extend(_secret_findings(filepath, lines, min_ord))
     return findings
 
@@ -395,7 +395,7 @@ def save_report(
             err(f"TXT write failed: {exc}")
 
 
-    # ── SARIF 2.1.0 (v1.1) ────────────────────────────────────
+    # ── SARIF 2.1.0 ───────────────────────────────────────────
     if getattr(cfg, "save_sarif", False) or True:
         # Always emit SARIF alongside JSON when JSON enabled (compact)
         if cfg.save_json:

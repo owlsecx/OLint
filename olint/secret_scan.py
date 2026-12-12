@@ -31,7 +31,7 @@ def _shannon(s: str) -> float:
 
 
 def _secret_findings(filepath: str, lines: List[str], min_ord: int) -> List["Finding"]:
-    """Detect hardcoded secrets / high-entropy literals (new in v1.1)."""
+    """Detect hardcoded secrets / high-entropy literals."""
     out: List[Finding] = []
     if SEVERITY_ORDER["HIGH"] > min_ord:
         return out

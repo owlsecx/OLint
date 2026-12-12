@@ -6,7 +6,7 @@
 # TXT / JSON / CSV reports. Threaded folder scans, language detection
 # and comment-aware filtering. Standard library only.
 
-__version__ = "1.1"
+__version__ = "1.0"
 __author__  = "khaled.s.haddad"
 __website__ = "owlsec.org"
 __license__ = "GPL-3.0"
