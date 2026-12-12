@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# OLint output reports
+*.olint.json
+*.olint.csv
+*.olint.txt
+
+# compiled binary
+OLint
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

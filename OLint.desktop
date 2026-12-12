@@ -1,0 +1,14 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OLint
+GenericName=Static Code Security Analyzer
+Comment=Static code security analyzer — scans source for dangerous patterns, secrets and vulnerabilities across many languages with CWE mapping and TXT/JSON/CSV reports
+Exec=OLint
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=OForensics;
+Keywords=OLint;owlsec;security;sast;code;analyzer;lint;secrets;audit;
+StartupNotify=true
