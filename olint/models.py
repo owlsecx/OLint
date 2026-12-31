@@ -58,6 +58,8 @@ class OLintConfig:
     save_txt:     bool = True
     quiet:        bool = False
     save_sarif:   bool = True
+    save_html:    bool = True
+    accept_file:  str  = ""
     exclude:      List[str] = field(default_factory=list)
 
     def clone(self) -> "OLintConfig":

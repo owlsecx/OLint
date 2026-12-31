@@ -36,7 +36,7 @@ def main_menu() -> None:
             ("1", "Scan File        ", "Analyze a single source code file",         C.GREEN),
             ("2", "Scan Folder      ", "Scan all code files in a directory",        C.CYAN),
             ("3", "Last Report      ", "View previous scan findings",               C.YELLOW),
-            ("4", "Export           ", "Save JSON / CSV / TXT report",              C.MAGENTA),
+            ("4", "Export           ", "Save JSON / CSV / TXT / HTML ",              C.MAGENTA),
             ("5", "Settings         ", "Severity filter, output dir, patterns",     C.DIM + C.WHITE),
             ("6", "Stats            ", "Pattern coverage & language breakdown",      C.BLUE),
         ]

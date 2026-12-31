@@ -14,3 +14,5 @@ from .models import Finding, OLintConfig
 _CFG            = OLintConfig()
 _LAST_FINDINGS: Optional[List[Finding]] = None
 _LAST_FILE:     str = ""
+_ACCEPTED:      list = []      # (finding, entry) left out by the accepted list
+_NOTES:         List[str] = []

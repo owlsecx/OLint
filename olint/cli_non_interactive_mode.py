@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from .scanner import _print_accepted
+from .scanner import without_accepted
+from .accepted import load_accepted
+from .severity import SEVERITY_COLOR
 import argparse
 import os
 import time
@@ -32,7 +36,7 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
     )
     ap.add_argument("--file",      metavar="PATH",  help="Scan a single file")
     ap.add_argument("--folder",    metavar="PATH",  help="Scan a folder")
-    ap.add_argument("--severity",  metavar="LEVEL", default="INFO",
+    ap.add_argument("--severity",  metavar="LEVEL", default="INFO", type=str.upper,
                     choices=list(SEVERITY_ORDER.keys()),
                     help="Minimum severity (default: INFO)")
     ap.add_argument("--recursive", action="store_true", default=True,
@@ -46,6 +50,10 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--no-csv",    action="store_false", dest="save_csv")
     ap.add_argument("--txt",       action="store_true",  dest="save_txt",   default=True)
     ap.add_argument("--no-txt",    action="store_false", dest="save_txt")
+    ap.add_argument("--html",      action="store_true",  dest="save_html",  default=True)
+    ap.add_argument("--no-html",   action="store_false", dest="save_html")
+    ap.add_argument("--accept",    metavar="FILE", default="",
+                    help="JSON list of accepted findings (see the README)")
     ap.add_argument("--no-color",  action="store_true",  help="Disable colour output")
     ap.add_argument("--quiet",     action="store_true",  help="Suppress progress output")
     ap.add_argument("--exclude",   action="append", default=[], metavar="GLOB",
@@ -57,11 +65,10 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
 
     # Honour --no-color at parse time
     if args.no_color:
-        global _HAS_COLOR
-        _HAS_COLOR = False
         for attr in dir(C):
             if not attr.startswith("_"):
                 setattr(C, attr, "")
+        SEVERITY_COLOR.update(dict.fromkeys(SEVERITY_COLOR, ""))
 
     if not args.file and not args.folder:
         ap.print_help()
@@ -76,8 +83,17 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
         save_txt=args.save_txt,
         quiet=args.quiet,
         exclude=list(args.exclude or []),
+        save_html=args.save_html,
+        accept_file=args.accept,
     )
     state._CFG = cfg
+
+    if cfg.accept_file:
+        try:
+            load_accepted(cfg.accept_file)
+        except (OSError, ValueError) as exc:
+            err(str(exc))
+            return 2
 
     banner()
 
@@ -88,6 +104,10 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
         if not fp or not os.path.isfile(fp):
             err(f"File not found or unsafe: {args.file}")
             return 2
+        with open(fp, "rb") as fh:
+            if b"\x00" in fh.read(512):
+                err(f"Not a source file (binary), not scanned: {fp}")
+                return 2
         nfo(f"Scanning file: {fp}")
         findings = scan_file(fp, cfg.min_severity)
         source   = fp
@@ -102,16 +122,18 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
         )
         source = folder
 
+    findings = without_accepted(findings, cfg.accept_file)
     elapsed = time.perf_counter() - t0
 
     print(color("─" * 62, C.DIM))
     _print_findings(findings, source=source)
+    _print_accepted()
 
     print()
     row("Findings", len(findings), val_color=C.RED if findings else C.GREEN)
     row("Time",     f"{elapsed:.3f}s", val_color=C.DIM)
 
-    if findings and (cfg.save_json or cfg.save_csv or cfg.save_txt):
+    if findings and (cfg.save_json or cfg.save_csv or cfg.save_txt or cfg.save_html):
         paths = save_report(findings, cfg, source)
         for fmt, p in paths.items():
             ok(f"{fmt.upper()}: {p}")

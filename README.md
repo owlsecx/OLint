@@ -4,17 +4,17 @@
 dangerous-pattern catalogue · secret & high-entropy detection · CWE mapping · multi-language</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000" alt="Platform Linux"/>
-  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000" alt="Category OForensics"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
-  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000" alt="Python 3.8+"/>
-  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000" alt="Deps stdlib only"/>
-  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/owlsecx/OLint/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://github.com/owlsecx/OLint/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
   <a href="https://owlsec.org"><b>owlsec.org</b></a>
 </p>
 
@@ -59,9 +59,10 @@ without pulling in a toolchain.
 - **CWE mapping** and **severity** scoring (critical → info), `--severity` gate
 - **Threaded folder scans** with progress and skip-dir handling
 - **Path safety** — resolves and confines user paths
-- **Exports** — TXT / JSON / CSV to an output directory
+- **Exports** — HTML / TXT / JSON / CSV / SARIF to an output directory
 - Interactive menu-driven TUI (scan file / folder, last report, export, stats,
   settings) and a full non-interactive CLI
+- **Accepted findings** — a JSON list with reason and end date keeps known exceptions out of the count
 
 ---
 
@@ -76,7 +77,7 @@ without pulling in a toolchain.
 ## 📥 Install / Download
 
 **Prebuilt Linux x86-64 binary** — download `OLint` from the
-[v1.0 release](https://github.com/owlsecx/OLint/releases/tag/v1.0):
+[v2.0.0 release](https://github.com/owlsecx/OLint/releases/tag/v2.0.0):
 
 ```bash
 chmod +x OLint
@@ -104,7 +105,21 @@ OLint --folder ./src --severity high               # only high+ findings
 OLint --file app.py --output ./reports --json --csv --txt
 OLint --folder ./src --quiet --no-color            # CI-friendly
 OLint --version
+OLint --folder ./src --output ./reports --accept accepted.json
 ```
+
+Exit codes: `0` clean, `1` findings, `2` error or not a source file.
+
+### Accepted findings
+
+```json
+[
+  {"rule": "OLINT-SECRET01", "where": "*", "reason": "decided by the team", "expires": "2027-06-30"}
+]
+```
+
+`where` is compared with the file, `file:line` and the text of a finding and may use `*` and `?`;
+`expires` is optional. Accepted findings are not counted but stay listed.
 
 `--help` lists every option.
 
@@ -139,6 +154,11 @@ olint/models.py
 olint/path_safety.py
 olint/patterns.py
 olint/scanner.py
+olint/accepted.py
+olint/html_report.py
+olint/htmlkit.py
+olint/interrupt.py
+olint/matching.py
 olint/secret_scan.py
 olint/session_state.py
 olint/severity.py

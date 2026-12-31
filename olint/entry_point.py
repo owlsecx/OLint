@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import signal
+from .interrupt import single_interrupt
 import sys
 
 from .cli_non_interactive_mode import cli_main
@@ -13,29 +13,14 @@ from .main_menu import main_menu
 # ═══════════════════════════════════════════════════════════════
 
 
-def _sigint_handler(sig: int, frame: object) -> None:  # noqa: ARG001
-    print(
-        color("\n\n  [!]", C.ORANGE)
-        + color(f" Interrupted — owlsec.org  🦉\n", C.YELLOW)
-    )
-    sys.exit(0)
-
-
 def main() -> None:
-    signal.signal(signal.SIGINT, _sigint_handler)
-
-    # If CLI flags are present, use non-interactive mode
-    cli_flags = {"--file", "--folder", "--severity", "--version",
-                 "--recursive", "--no-recursive", "--output",
-                 "--json", "--no-json", "--csv", "--no-csv",
-                 "--txt", "--no-txt", "--no-color", "--quiet",
-                 "--exclude", "--help", "-h"}
-    has_cli = any(a in cli_flags or a.startswith("--file=") or
-                  a.startswith("--folder=") or a.startswith("--exclude=")
-                  for a in sys.argv[1:])
-
-    if has_cli:
-        sys.exit(cli_main())
+    single_interrupt()
+    if len(sys.argv) > 1:
+        try:
+            sys.exit(cli_main())
+        except KeyboardInterrupt:
+            print("\n[!] Interrupted.", file=sys.stderr)
+            sys.exit(130)
     else:
         try:
             main_menu()

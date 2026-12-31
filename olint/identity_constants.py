@@ -4,9 +4,9 @@ from __future__ import annotations
 # VERSION
 # ═══════════════════════════════════════════════════════════════
 
-VERSION      = "v1.0"
+VERSION      = "v2.0.0"
 VERSION_DATE = "2026"
 
-__version__ = "1.0"
+__version__ = "2.0.0"
 __author__  = "khaled.s.haddad"
 __website__ = "owlsec.org"

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from .html_report import findings_page
+from .accepted import load_accepted, split_accepted
+from .matching import code_only, expression, weight
 import concurrent.futures as cf
 import csv
 import hashlib
@@ -53,7 +56,7 @@ def scan_file(
     Improvements over v1.0:
     - Pre-indexed patterns (no re-filter per file).
     - Deduplication: only the highest-severity match per line is kept.
-    - Proper multi-line string / nocheck suppression.
+    - Comments, documentation strings and "nocheck" lines are left out.
     - Binary-file detection to avoid decoding noise.
     """
     findings: List[Finding] = []
@@ -68,7 +71,7 @@ def scan_file(
             chunk = bfh.read(512)
         if b"\x00" in chunk:
             if show_progress and not state._CFG.quiet:
-                nfo(f"Skipping binary file: {filepath}")
+                warn(f"Not a source file (binary), not scanned: {filepath}")
             return findings
     except OSError as exc:
         err(f"Cannot read {filepath}: {exc}")
@@ -93,7 +96,7 @@ def scan_file(
 
     # Filter by severity once
     relevant_filtered = [
-        (pat, sev, desc)
+        (pat, sev, desc, expression(pat, lang or ""))
         for pat, sev, desc in relevant
         if SEVERITY_ORDER.get(sev, 4) <= min_ord
     ]
@@ -108,20 +111,23 @@ def scan_file(
         err(f"Cannot read {filepath}: {exc}")
         return findings
 
-    for lineno, raw_line in enumerate(lines, 1):
+    for lineno, raw_line in enumerate(code_only(lines, lang or ""), 1):
         stripped = raw_line.strip()
         if not stripped:
             continue
         if _is_comment(stripped, lang or "py"):
             continue
         # nocheck suppression
-        if "nocheck" in stripped.lower():
+        if "nocheck" in lines[lineno - 1].lower():
             continue
 
         # Collect all matches on this line; keep only highest-severity one
         best: Optional[Tuple[int, str, str, str]] = None   # (order, pat, sev, desc)
-        for pat, sev, desc in relevant_filtered:
-            if pat in stripped:
+        for pat, sev, desc, regex in relevant_filtered:
+            if regex.search(stripped):
+                sev  = weight(pat, sev, stripped, lang or "")
+                if SEVERITY_ORDER.get(sev, 4) > min_ord:
+                    continue
                 ord_ = SEVERITY_ORDER.get(sev, 4)
                 if best is None or ord_ < best[0]:
                     best = (ord_, pat, sev, desc)
@@ -138,7 +144,7 @@ def scan_file(
                 cwe=_cwe_for(pat),
             ))
 
-    # Secret / high-entropy detection
+    # v1.1: secret / high-entropy detection
     findings.extend(_secret_findings(filepath, lines, min_ord))
     return findings
 
@@ -246,6 +252,21 @@ def scan_folder(
 #   DISPLAY
 # ═══════════════════════════════════════════════════════════════
 
+def without_accepted(findings: List[Finding], path: str) -> List[Finding]:
+    """Leave out what the list accepts; raises ValueError / OSError for a bad list."""
+    kept, state._ACCEPTED, state._NOTES = split_accepted(findings, load_accepted(path) if path else [])
+    return kept
+
+
+def _print_accepted() -> None:
+    if state._ACCEPTED:
+        section(f"Accepted, not counted  ({len(state._ACCEPTED)})")
+        for f, e in state._ACCEPTED:
+            row(f"  {f.rule_id}", f"{os.path.basename(f.file)}:{f.line} — {e['reason']}", val_color=C.DIM)
+    for note in state._NOTES:
+        warn(note)
+
+
 def _print_findings(
     findings: List[Finding],
     source:   str = "",
@@ -312,6 +333,16 @@ def save_report(
 
     ts    = ts_compact()
     paths: Dict[str, str] = {}
+    accepted, notes = state._ACCEPTED, state._NOTES
+
+    # ── HTML ──────────────────────────────────────────────────
+    if cfg.save_html:
+        p = os.path.join(cfg.output_dir, f"olint_{ts}.html")
+        try:
+            Path(p).write_text(findings_page(findings, source, accepted, notes), encoding="utf-8")
+            paths["html"] = p
+        except OSError as exc:
+            err(f"HTML write failed: {exc}")
 
     # ── JSON ──────────────────────────────────────────────────
     if cfg.save_json:
@@ -341,6 +372,8 @@ def save_report(
             "total":       len(findings),
             "by_severity": dict(counts),
             "findings":    [f.to_dict() for f in findings],
+            "accepted":    [dict(f.to_dict(), reason=e["reason"], expires=e.get("expires", "")) for f, e in accepted],
+            "notes":       notes,
         }
         try:
             with open(p, "w", encoding="utf-8") as jf:
@@ -384,6 +417,10 @@ def save_report(
             report_lines.append(f"  File: {f.file}")
             report_lines.append(f"  Code: {f.code[:80]}")
             report_lines.append("")
+        if accepted:
+            report_lines += [f"ACCEPTED, NOT COUNTED ({len(accepted)})"]
+            report_lines += [f"  {f.rule_id}  {f.file}:{f.line} — {e['reason']}" for f, e in accepted]
+        report_lines += ["NOTE: " + n for n in notes]
         report_lines += [
             "─" * 62,
             f"OLint  ·  khaled.s.haddad  ·  owlsec.org  ·  {VERSION}",
@@ -395,7 +432,7 @@ def save_report(
             err(f"TXT write failed: {exc}")
 
 
-    # ── SARIF 2.1.0 ───────────────────────────────────────────
+    # ── SARIF 2.1.0 (v1.1) ────────────────────────────────────
     if getattr(cfg, "save_sarif", False) or True:
         # Always emit SARIF alongside JSON when JSON enabled (compact)
         if cfg.save_json:

@@ -28,8 +28,7 @@ SEVERITY_COLOR: Dict[str, str] = {
 # ═══════════════════════════════════════════════════════════════
 #   PATTERN DATABASE
 #   Each entry: (pattern, severity, description, [languages])
-#   Patterns use plain substring matching for speed;
-#   regex-based patterns are wrapped with re.compile() below.
+#   matching.py says where a pattern counts (word limits, comments).
 # ═══════════════════════════════════════════════════════════════
 
 # Type alias for raw pattern tuple

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .scanner import _print_accepted
+from .scanner import without_accepted
 import os
 import time
 from collections import defaultdict
@@ -48,18 +50,23 @@ def module_scan_file() -> None:
     findings = scan_file(filepath, cfg.min_severity)
     elapsed  = time.perf_counter() - t0
 
+    try:
+        findings = without_accepted(findings, cfg.accept_file)
+    except (OSError, ValueError) as exc:
+        err(f"Accepted list not used: {exc}")
     state._LAST_FINDINGS = findings
     state._LAST_FILE     = filepath
 
     print(color("─" * 62, C.DIM))
     _print_findings(findings, source=os.path.dirname(filepath))
+    _print_accepted()
 
     print()
     row("File",     os.path.basename(filepath))
     row("Findings", len(findings), val_color=C.RED if findings else C.GREEN)
     row("Time",     f"{elapsed:.3f}s", val_color=C.DIM)
 
-    if cfg.save_json or cfg.save_csv or cfg.save_txt:
+    if cfg.save_json or cfg.save_csv or cfg.save_txt or cfg.save_html:
         paths = save_report(findings, cfg, filepath)
         for fmt, p in paths.items():
             ok(f"{fmt.upper()}: {p}")
@@ -96,18 +103,23 @@ def module_scan_folder() -> None:
     )
     elapsed = time.perf_counter() - t0
 
+    try:
+        findings = without_accepted(findings, cfg.accept_file)
+    except (OSError, ValueError) as exc:
+        err(f"Accepted list not used: {exc}")
     state._LAST_FINDINGS = findings
     state._LAST_FILE     = folder
 
     print(color("─" * 62, C.DIM))
     _print_findings(findings, source=folder)
+    _print_accepted()
 
     print()
     row("Folder",   folder[:50])
     row("Findings", len(findings), val_color=C.RED if findings else C.GREEN)
     row("Time",     f"{elapsed:.3f}s", val_color=C.DIM)
 
-    if (cfg.save_json or cfg.save_csv or cfg.save_txt) and findings:
+    if (cfg.save_json or cfg.save_csv or cfg.save_txt or cfg.save_html) and findings:
         paths = save_report(findings, cfg, folder)
         for fmt, p in paths.items():
             ok(f"{fmt.upper()}: {p}")
@@ -158,6 +170,8 @@ def module_settings() -> None:
     row("Save JSON",   cfg.save_json)
     row("Save CSV",    cfg.save_csv)
     row("Save TXT",    cfg.save_txt)
+    row("Save HTML",   cfg.save_html)
+    row("Accepted list", cfg.accept_file or "—")
 
     section("Pattern Coverage")
     lang_counts: Dict[str, int] = defaultdict(int)
@@ -191,6 +205,8 @@ def module_settings() -> None:
     cfg.save_json  = _prompt_bool("Save JSON?",              cfg.save_json)
     cfg.save_csv   = _prompt_bool("Save CSV?",               cfg.save_csv)
     cfg.save_txt   = _prompt_bool("Save TXT?",               cfg.save_txt)
+    cfg.save_html  = _prompt_bool("Save HTML?",              cfg.save_html)
+    cfg.accept_file = _prompt("Accepted list (JSON file, blank for none)", cfg.accept_file)
     print()
     ok("Settings updated.")
 
